@@ -92,6 +92,16 @@ Lean checks the statements as written. The mapping to the PDF is a mathematical 
 
 **Illustrations.** [TwoDates.lean](MarkovEquilibrium/Revision/TwoDates.lean) derives the household optima and characterizes exactly three equilibria for the example after Lemma 3. Here the second price is normalized to 1 and the first is t⁴. The minimized cost is a positive multiple of negative utility. [Illustration.lean](MarkovEquilibrium/Revision/Illustration.lean) checks the rounded allocations, the floor bounds and the exact count 2^(n+1) − 1 under the myopic update, giving 63 after five transitions. Theorem 7 itself uses the infinite-horizon model.
 
+## Numerical checks
+
+The folder [numerical_checks](numerical_checks/) contains the two Python scripts described in Appendix B.5 of the paper. They are independent of the Lean code, and no proof uses them. Each one runs in about ten seconds and ends with `ALL CHECKS PASSED`.
+
+```sh
+cd numerical_checks
+python3 verify_seven_shocks.py   # Theorem 3, needs mpmath
+python3 verify_sharp.py          # Theorem 4, needs NumPy and SciPy
+```
+
 ## Provenance
 
 The starting point was the supplied `markov_equilibrium_lemma13_lean(1).zip`. Earlier numbering and references may remain in reused source comments. The tables above and [Results.lean](Results.lean) follow the December 29 PDF. The five files in [FixedPoint](MarkovEquilibrium/FixedPoint/) adapt harfe's [fixed-point-theorems-lean4](https://github.com/harfe/fixed-point-theorems-lean4) at commit `11a9f041246d28374edae384241757f9a0cbd5e4`. The [MIT notice](MarkovEquilibrium/FixedPoint/LICENSE) is included.
