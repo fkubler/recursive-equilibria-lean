@@ -1,0 +1,15 @@
+Lean and mathlib v4.19.0
+The project sources were compiled with lean -o in dependency order.
+The public import and inspection files were checked with lean.
+
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Definitions-passed
+Results-passed
+Audit-passed
+AUDITED_MODULES 269
+AUDITED_THEOREMS 5013
+AXIOMS_UNION [propext, Quot.sound, Classical.choice]
+
+Input file SHA-256 hashes
+6cdd1a5ab26890581837d0a80254d050dd606966a467a85c4cb1df0907fe8292  Existence_Recursive_SC(4).pdf
+4eb3e63fa218da7ef49a9fcd43166f4e6ffaddfa63544e0862c05f8c5493e3f3  markov_equilibrium_lemma13_lean(1).zip

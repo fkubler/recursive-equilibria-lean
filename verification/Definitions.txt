@@ -1,0 +1,555 @@
+structure MarkovEquilibrium.Model.Economy.{u_4, u_5} (H : Type u_4) (S : Type u_5) [Fintype H] [Fintype S] :
+  Type (max u_4 u_5)
+number of parameters: 4
+fields:
+  MarkovEquilibrium.Model.Economy.beta : ℝ
+  MarkovEquilibrium.Model.Economy.beta_pos : 0 < self.beta
+  MarkovEquilibrium.Model.Economy.beta_lt_one : self.beta < 1
+  MarkovEquilibrium.Model.Economy.gamma : H → ℝ
+  MarkovEquilibrium.Model.Economy.gamma_pos : ∀ (h : H), 0 < self.gamma h
+  MarkovEquilibrium.Model.Economy.taste : H → S → ℝ
+  MarkovEquilibrium.Model.Economy.taste_pos : ∀ (h : H) (s : S), 0 < self.taste h s
+  MarkovEquilibrium.Model.Economy.floor : H → S → ℝ
+  MarkovEquilibrium.Model.Economy.floor_pos : ∀ (h : H) (s : S), 0 < self.floor h s
+  MarkovEquilibrium.Model.Economy.pledgeable : H → S → ℝ
+  MarkovEquilibrium.Model.Economy.pledgeable_nonneg : ∀ (h : H) (s : S), 0 ≤ self.pledgeable h s
+  MarkovEquilibrium.Model.Economy.pledgeable_sum_pos : ∀ (s : S), 0 < ∑ h, self.pledgeable h s
+  MarkovEquilibrium.Model.Economy.transition : S → S → ℝ
+  MarkovEquilibrium.Model.Economy.transition_nonneg : ∀ (s t : S), 0 ≤ self.transition s t
+  MarkovEquilibrium.Model.Economy.transition_sum : ∀ (s : S), ∑ t, self.transition s t = 1
+constructor:
+  MarkovEquilibrium.Model.Economy.mk.{u_4, u_5} {H : Type u_4} {S : Type u_5} [Fintype H] [Fintype S] (beta : ℝ)
+    (beta_pos : 0 < beta) (beta_lt_one : beta < 1) (gamma : H → ℝ) (gamma_pos : ∀ (h : H), 0 < gamma h)
+    (taste : H → S → ℝ) (taste_pos : ∀ (h : H) (s : S), 0 < taste h s) (floor : H → S → ℝ)
+    (floor_pos : ∀ (h : H) (s : S), 0 < floor h s) (pledgeable : H → S → ℝ)
+    (pledgeable_nonneg : ∀ (h : H) (s : S), 0 ≤ pledgeable h s)
+    (pledgeable_sum_pos : ∀ (s : S), 0 < ∑ h, pledgeable h s) (transition : S → S → ℝ)
+    (transition_nonneg : ∀ (s t : S), 0 ≤ transition s t) (transition_sum : ∀ (s : S), ∑ t, transition s t = 1) :
+    Model.Economy H S
+structure MarkovEquilibrium.Model.EventTree.{u_1, u_3, u_4} {H : Type u_1} [Fintype H] {S : Type u_3} [Fintype S]
+  (M : Model.Economy H S) (N : Type u_4) : Type (max u_3 u_4)
+number of parameters: 6
+parents:
+  MarkovEquilibrium.Model.EventTree.toRootedTree : Model.RootedTree N
+fields:
+  MarkovEquilibrium.Model.RootedTree.root : N
+  MarkovEquilibrium.Model.RootedTree.parent : N → N
+  MarkovEquilibrium.Model.RootedTree.depth : N → ℕ
+  MarkovEquilibrium.Model.RootedTree.parent_root : self.parent self.root = self.root
+  MarkovEquilibrium.Model.RootedTree.depth_root : self.depth self.root = 0
+  MarkovEquilibrium.Model.RootedTree.depth_eq_zero : ∀ (n : N), self.depth n = 0 → n = self.root
+  MarkovEquilibrium.Model.RootedTree.depth_parent : ∀ (n : N),
+      n ≠ self.root → self.depth (self.parent n) + 1 = self.depth n
+  MarkovEquilibrium.Model.EventTree.shock : N → S
+  MarkovEquilibrium.Model.EventTree.probability : N → ℝ
+  MarkovEquilibrium.Model.EventTree.probability_pos : ∀ (n : N), 0 < self.probability n
+  MarkovEquilibrium.Model.EventTree.probability_root : self.probability self.root = 1
+  MarkovEquilibrium.Model.EventTree.children : N → Finset N
+  MarkovEquilibrium.Model.EventTree.child_iff : ∀ (n m : N), m ∈ self.children n ↔ m ≠ self.root ∧ self.parent m = n
+  MarkovEquilibrium.Model.EventTree.child_probability : ∀ (n m : N),
+      m ∈ self.children n → self.probability m = self.probability n * M.transition (self.shock n) (self.shock m)
+  MarkovEquilibrium.Model.EventTree.successor : ∀ (n : N) (s : S),
+      0 < M.transition (self.shock n) s → ∃! m, m ∈ self.children n ∧ self.shock m = s
+constructor:
+  MarkovEquilibrium.Model.EventTree.mk.{u_1, u_3, u_4} {H : Type u_1} [Fintype H] {S : Type u_3} [Fintype S]
+    {M : Model.Economy H S} {N : Type u_4} (toRootedTree : Model.RootedTree N) (shock : N → S) (probability : N → ℝ)
+    (probability_pos : ∀ (n : N), 0 < probability n) (probability_root : probability toRootedTree.root = 1)
+    (children : N → Finset N)
+    (child_iff : ∀ (n m : N), m ∈ children n ↔ m ≠ toRootedTree.root ∧ toRootedTree.parent m = n)
+    (child_probability : ∀ (n m : N), m ∈ children n → probability m = probability n * M.transition (shock n) (shock m))
+    (successor : ∀ (n : N) (s : S), 0 < M.transition (shock n) s → ∃! m, m ∈ children n ∧ shock m = s) :
+    Model.EventTree M N
+field notation resolution order:
+  MarkovEquilibrium.Model.EventTree, MarkovEquilibrium.Model.RootedTree
+def MarkovEquilibrium.PaperCE.NetLE.{u_3} : {J : Type u_3} → (J → ℝ) → Prop :=
+fun {J} d => ∀ (ε : ℝ), 0 < ε → ∀ᶠ (I : Finset J) in Filter.atTop, ∑ i ∈ I, d i ≤ ε
+structure MarkovEquilibrium.PaperCE.SignedFeasible.{u_1, u_2, u_3} {H : Type u_1} {S : Type u_2} {J : Type u_3}
+  [Fintype H] [Fintype S] (M : Model.Economy H S) (T : Model.EventTree M J) (h : H) (p c : J → ℝ) : Prop
+number of parameters: 10
+fields:
+  MarkovEquilibrium.PaperCE.SignedFeasible.nonneg : ∀ (n : J), 0 ≤ c n
+  MarkovEquilibrium.PaperCE.SignedFeasible.utility_sum : Summable fun n =>
+      ↑(Model.utilityWeight M T h n) * Model.utility (M.gamma h) (c n)
+  MarkovEquilibrium.PaperCE.SignedFeasible.budget : PaperCE.NetLE fun n => p n * (c n - M.endowment h (T.shock n))
+  MarkovEquilibrium.PaperCE.SignedFeasible.floors : ∀ (v : J),
+      v ≠ T.root → PaperCE.NetLE fun n => -if T.Ancestor v n then p n * (c n - M.floor h (T.shock n)) else 0
+constructor:
+  MarkovEquilibrium.PaperCE.SignedFeasible.mk.{u_1, u_2, u_3} {H : Type u_1} {S : Type u_2} {J : Type u_3} [Fintype H]
+    [Fintype S] {M : Model.Economy H S} {T : Model.EventTree M J} {h : H} {p c : J → ℝ} (nonneg : ∀ (n : J), 0 ≤ c n)
+    (utility_sum : Summable fun n => ↑(Model.utilityWeight M T h n) * Model.utility (M.gamma h) (c n))
+    (budget : PaperCE.NetLE fun n => p n * (c n - M.endowment h (T.shock n)))
+    (floors :
+      ∀ (v : J),
+        v ≠ T.root → PaperCE.NetLE fun n => -if T.Ancestor v n then p n * (c n - M.floor h (T.shock n)) else 0) :
+    PaperCE.SignedFeasible M T h p c
+structure MarkovEquilibrium.PaperCE.Equilibrium.{u_1, u_2, u_3} {H : Type u_1} {S : Type u_2} {J : Type u_3} [Fintype H]
+  [Fintype S] (M : Model.Economy H S) (T : Model.EventTree M J) (z : Model.AllocationPrices H J) : Prop
+number of parameters: 8
+fields:
+  MarkovEquilibrium.PaperCE.Equilibrium.positive : ∀ (n : J), 0 < z.price n
+  MarkovEquilibrium.PaperCE.Equilibrium.consumption_pos : ∀ (h : H) (n : J), 0 < z.consumption h n
+  MarkovEquilibrium.PaperCE.Equilibrium.clears : ∀ (n : J), ∑ h, z.consumption h n = M.resources (T.shock n)
+  MarkovEquilibrium.PaperCE.Equilibrium.feasible : ∀ (h : H), PaperCE.SignedFeasible M T h z.price (z.consumption h)
+  MarkovEquilibrium.PaperCE.Equilibrium.optimal : ∀ (h : H) (other : J → ℝ),
+      PaperCE.SignedFeasible M T h z.price other →
+        Model.lifetimeUtility M T h other ≤ Model.lifetimeUtility M T h (z.consumption h)
+constructor:
+  MarkovEquilibrium.PaperCE.Equilibrium.mk.{u_1, u_2, u_3} {H : Type u_1} {S : Type u_2} {J : Type u_3} [Fintype H]
+    [Fintype S] {M : Model.Economy H S} {T : Model.EventTree M J} {z : Model.AllocationPrices H J}
+    (positive : ∀ (n : J), 0 < z.price n) (consumption_pos : ∀ (h : H) (n : J), 0 < z.consumption h n)
+    (clears : ∀ (n : J), ∑ h, z.consumption h n = M.resources (T.shock n))
+    (feasible : ∀ (h : H), PaperCE.SignedFeasible M T h z.price (z.consumption h))
+    (optimal :
+      ∀ (h : H) (other : J → ℝ),
+        PaperCE.SignedFeasible M T h z.price other →
+          Model.lifetimeUtility M T h other ≤ Model.lifetimeUtility M T h (z.consumption h)) :
+    PaperCE.Equilibrium M T z
+def MarkovEquilibrium.Model.CompetitiveEquilibrium.{u_1, u_3, u_4} : {H : Type u_1} →
+  [inst : Fintype H] →
+    {S : Type u_3} →
+      [inst_1 : Fintype S] →
+        {J : Type u_4} → (M : Model.Economy H S) → Model.EventTree M J → Model.AllocationPrices H J → Prop :=
+fun {H} [Fintype H] {S} [Fintype S] {J} M T z =>
+  (∀ (n : J), 0 < z.price n) ∧
+    (Summable fun n => z.price n * M.resources (T.shock n)) ∧
+      (∀ (n : J), ∑ h, z.consumption h n = M.resources (T.shock n)) ∧
+        ∀ (h : H),
+          Model.HouseholdFeasible M T h z.price (z.consumption h) ∧
+            ∀ (other : J → ℝ),
+              Model.HouseholdFeasible M T h z.price other →
+                Model.lifetimeUtility M T h other ≤ Model.lifetimeUtility M T h (z.consumption h)
+def MarkovEquilibrium.Model.nodeWeights.{u_1, u_3, u_4} : {H : Type u_1} →
+  [inst : Fintype H] →
+    {S : Type u_3} →
+      [inst_1 : Fintype S] →
+        {J : Type u_4} → (M : Model.Economy H S) → Model.EventTree M J → Model.AllocationPrices H J → J → H → ℝ :=
+fun {H} [Fintype H] {S} [Fintype S] {J} M T z n => Model.normalizedInverse (Model.nodeQ M T z n)
+def MarkovEquilibrium.Model.reducedState.{u_1, u_3, u_4} : {H : Type u_1} →
+  [inst : Fintype H] →
+    {S : Type u_3} →
+      [inst_1 : Fintype S] →
+        {J : Type u_4} → (M : Model.Economy H S) → Model.EventTree M J → Model.AllocationPrices H J → J → S × (H → ℝ) :=
+fun {H} [Fintype H] {S} [Fintype S] {J} M T z n => (T.shock n, Model.nodeWeights M T z (T.parent n))
+def MarkovEquilibrium.Statements.Represents.{u_1, u_3, u_4} : {H : Type u_1} →
+  [inst : Fintype H] →
+    {S : Type u_3} →
+      {J : Type u_4} →
+        [inst_1 : Fintype S] →
+          (M : Model.Economy H S) →
+            Model.EventTree M J →
+              (Statements.StateSpace H S → Statements.ObservationSpace H) → Model.AllocationPrices H J → Prop :=
+fun {H} [Fintype H] {S} {J} [Fintype S] M T policy z =>
+  ∀ (n : J),
+    ∃ (hw : Model.nodeWeights M T z (T.parent n) ∈ Model.WeightDomain),
+      Model.observation M T z n = policy (T.shock n, ⟨Model.nodeWeights M T z (T.parent n), hw⟩)
+structure MarkovEquilibrium.Model.FiniteEconomy.{u_1, u_2} (H : Type u_1) (N : Type u_2) [Fintype H] [Fintype N] :
+  Type (max u_1 u_2)
+number of parameters: 4
+fields:
+  MarkovEquilibrium.Model.FiniteEconomy.households_nonempty : Nonempty H
+  MarkovEquilibrium.Model.FiniteEconomy.tree : Model.RootedTree N
+  MarkovEquilibrium.Model.FiniteEconomy.gamma : H → ℝ
+  MarkovEquilibrium.Model.FiniteEconomy.gamma_pos : ∀ (h : H), 0 < self.gamma h
+  MarkovEquilibrium.Model.FiniteEconomy.a : H → N → ℝ
+  MarkovEquilibrium.Model.FiniteEconomy.a_pos : ∀ (h : H) (n : N), 0 < self.a h n
+  MarkovEquilibrium.Model.FiniteEconomy.floor : H → N → ℝ
+  MarkovEquilibrium.Model.FiniteEconomy.floor_nonneg : ∀ (h : H) (n : N), 0 ≤ self.floor h n
+  MarkovEquilibrium.Model.FiniteEconomy.resources : N → ℝ
+  MarkovEquilibrium.Model.FiniteEconomy.slack_pos : ∀ (n : N), 0 < self.resources n - ∑ h, self.floor h n
+  MarkovEquilibrium.Model.FiniteEconomy.mu : H → ℝ
+  MarkovEquilibrium.Model.FiniteEconomy.mu_pos : ∀ (h : H), 0 < self.mu h
+constructor:
+  MarkovEquilibrium.Model.FiniteEconomy.mk.{u_1, u_2} {H : Type u_1} {N : Type u_2} [Fintype H] [Fintype N]
+    (households_nonempty : Nonempty H) (tree : Model.RootedTree N) (gamma : H → ℝ) (gamma_pos : ∀ (h : H), 0 < gamma h)
+    (a : H → N → ℝ) (a_pos : ∀ (h : H) (n : N), 0 < a h n) (floor : H → N → ℝ)
+    (floor_nonneg : ∀ (h : H) (n : N), 0 ≤ floor h n) (resources : N → ℝ)
+    (slack_pos : ∀ (n : N), 0 < resources n - ∑ h, floor h n) (mu : H → ℝ) (mu_pos : ∀ (h : H), 0 < mu h) :
+    Model.FiniteEconomy H N
+def MarkovEquilibrium.Model.IsFiniteClearing.{u_1, u_2} : {H : Type u_1} →
+  {N : Type u_2} → [inst : Fintype H] → [inst_1 : Fintype N] → Model.FiniteEconomy H N → (N → ℝ) → (H → N → ℝ) → Prop :=
+fun {H} {N} [Fintype H] [Fintype N] M p c =>
+  Model.PositivePrice p ∧ (∀ (h : H), Model.IsAuxiliaryDemand M h p (c h)) ∧ ∀ (n : N), ∑ h, c h n = M.resources n
+def MarkovEquilibrium.Model.FiniteKKT.{u_1, u_2} : {H : Type u_1} →
+  {N : Type u_2} →
+    [inst : Fintype H] → [inst_1 : Fintype N] → Model.FiniteEconomy H N → (N → ℝ) → (H → N → ℝ) → (H → N → ℝ) → Prop :=
+fun {H} {N} [Fintype H] [Fintype N] M p c nu =>
+  Model.PositivePrice p ∧
+    (∀ (h : H) (n : N), 0 < c h n) ∧
+      (∀ (h : H), Model.FiniteFeasible M h p (c h)) ∧
+        (∀ (h : H) (n : N), 0 ≤ nu h n) ∧
+          (∀ (h : H) (n : N), 0 < Model.effectiveQ M nu h n) ∧
+            (∀ (h : H) (n : N), M.a h n * (c h n).rpow (-M.gamma h) = p n * Model.effectiveQ M nu h n) ∧
+              ∀ (h : H) (n : N), nu h n * Model.finiteWealth M h p (c h) n = 0
+def MarkovEquilibrium.Revision.δ.{u_1, u_2} : {H : Type u_1} →
+  {N : Type u_2} → [inst : Fintype H] → [inst_1 : Fintype N] → Model.FiniteEconomy H N → ℝ :=
+fun {H} {N} [Fintype H] [Fintype N] M => max 0 (Finset.univ.sup' ⋯ fun h => 1 - 2 / M.gamma h)
+def MarkovEquilibrium.Revision.power.{u_1, u_2} : {H : Type u_1} →
+  {N : Type u_2} → [inst : Fintype H] → [inst_1 : Fintype N] → Model.FiniteEconomy H N → ℝ :=
+fun {H} {N} [Fintype H] [Fintype N] M => (1 + Revision.δ M) / 2
+def MarkovEquilibrium.Revision.Boundary.Energy.{u_1, u_2} : {H : Type u_1} →
+  {N : Type u_2} →
+    [inst : Fintype H] →
+      [inst_1 : Fintype N] →
+        Model.FiniteEconomy H N → FinitePrimitives.PriceDomain N → FinitePrimitives.PriceDomain N → ℝ → ℝ → Prop :=
+fun {H} {N} [Fintype H] [Fintype N] M x y q ε =>
+  ∑ i, Revision.Boundary.loss q ε (M.resources i) (∑ h, M.floor h i) * (√(↑x i) - √(↑y i)) ^ 2 ≤
+    ∑ i,
+      (↑x i ^ q - ↑y i ^ q) *
+        (↑x i ^ (1 - q) * (M.resources i - ∑ h, FinitePrimitives.demand M x h i) -
+          ↑y i ^ (1 - q) * (M.resources i - ∑ h, FinitePrimitives.demand M y h i))
+def MarkovEquilibrium.Revision.Boundary.gain : ℝ → ℝ → ℝ :=
+fun q K => (2 * q - 1) ^ 2 / ((2 * q - 1) ^ 2 + 2 + 8 * q ^ 2 * K)
+def MarkovEquilibrium.Revision.Boundary.Condition10.{u_1, u_2} : {H : Type u_1} →
+  {S : Type u_2} → [inst : Fintype H] → [inst_1 : Fintype S] → Model.Economy H S → Prop :=
+fun {H} {S} [Fintype H] [Fintype S] M => ∀ (h : H) (s : S), M.gamma h ≤ 2 / (1 - √(M.slack s / M.resources s))
+structure MarkovEquilibrium.Paper.SameAggregate.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H] [Fintype S]
+  (M N : Model.Economy H S) : Prop
+number of parameters: 6
+fields:
+  MarkovEquilibrium.Paper.SameAggregate.beta : N.beta = M.beta
+  MarkovEquilibrium.Paper.SameAggregate.gamma : N.gamma = M.gamma
+  MarkovEquilibrium.Paper.SameAggregate.taste : N.taste = M.taste
+  MarkovEquilibrium.Paper.SameAggregate.floor : N.floor = M.floor
+  MarkovEquilibrium.Paper.SameAggregate.transition : N.transition = M.transition
+  MarkovEquilibrium.Paper.SameAggregate.slack : N.slack = M.slack
+constructor:
+  MarkovEquilibrium.Paper.SameAggregate.mk.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H] [Fintype S]
+    {M N : Model.Economy H S} (beta : N.beta = M.beta) (gamma : N.gamma = M.gamma) (taste : N.taste = M.taste)
+    (floor : N.floor = M.floor) (transition : N.transition = M.transition) (slack : N.slack = M.slack) :
+    Paper.SameAggregate M N
+structure MarkovEquilibrium.Revision.Impatient.SameStatic.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H]
+  [Fintype S] (M N : Model.Economy H S) : Prop
+number of parameters: 6
+fields:
+  MarkovEquilibrium.Revision.Impatient.SameStatic.gamma : N.gamma = M.gamma
+  MarkovEquilibrium.Revision.Impatient.SameStatic.taste : N.taste = M.taste
+  MarkovEquilibrium.Revision.Impatient.SameStatic.floor : N.floor = M.floor
+  MarkovEquilibrium.Revision.Impatient.SameStatic.slack : N.slack = M.slack
+constructor:
+  MarkovEquilibrium.Revision.Impatient.SameStatic.mk.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H] [Fintype S]
+    {M N : Model.Economy H S} (gamma : N.gamma = M.gamma) (taste : N.taste = M.taste) (floor : N.floor = M.floor)
+    (slack : N.slack = M.slack) : Revision.Impatient.SameStatic M N
+def MarkovEquilibrium.Revision.Impatient.UniformPolicy.{u_1, u_2, u_4} : {H : Type u_1} →
+  {S : Type u_2} →
+    [inst : Fintype H] → [inst_1 : Fintype S] → [inst_2 : TopologicalSpace S] → Model.Economy H S → Prop :=
+fun {H} {S} [Fintype H] [Fintype S] [TopologicalSpace S] M =>
+  ∃ P,
+    Continuous P ∧
+      (∀ (x : Statements.StateSpace H S), Statements.ValidObservation (P x)) ∧
+        ∀ (N : Model.Economy H S),
+          Paper.SameAggregate M N →
+            ∀ {K : Type u_4} [inst_3 : Countable K] (T : Model.EventTree N K) (z : Model.AllocationPrices H K),
+              PaperCE.Equilibrium N T z → Statements.Represents N T P z
+def MarkovEquilibrium.TwoPath.Test.{u_1} : {S : Type u_1} → [inst : Fintype S] → Model.Economy Bool S → Prop :=
+fun {S} [Fintype S] M => TwoCriterion.Eligible (1 / M.gamma false) (1 / M.gamma true) (TwoPath.econ M).χ
+def MarkovEquilibrium.Revision.Floor.Criterion.{u_2} : {S : Type u_2} →
+  [inst : Fintype S] → Model.Economy Bool S → Prop :=
+fun {S} [Fintype S] M =>
+  ∃ l u,
+    l < u ∧
+      Revision.Floor.Endpoint M false l ∧
+        Revision.Floor.Endpoint M true u ∧
+          ∃ η,
+            ContinuousOn η (Set.Icc l u) ∧
+              (∀ k ∈ Set.Icc l u, η k ∈ Set.Icc 0 1) ∧ (TwoPath.econ M).FloorSigns (Set.Icc l u) η
+def MarkovEquilibrium.Revision.Floor.Uniform.{u_2, u_3} : {S : Type u_2} →
+  [inst : Fintype S] → Model.Economy Bool S → [inst : TopologicalSpace S] → Prop :=
+fun {S} [Fintype S] M [TopologicalSpace S] =>
+  ∃ P,
+    Continuous P ∧
+      (∀ (y : Statements.StateSpace Bool S), Statements.ValidObservation (P y)) ∧
+        ∀ (N : Model.Economy Bool S),
+          TwoPath.econ N = TwoPath.econ M →
+            ∀ {J : Type u_3} [inst_2 : Countable J] (T : Model.EventTree N J),
+              ∃ z,
+                PaperCE.Equilibrium N T z ∧
+                  Statements.Represents N T P z ∧ Revision.SupportBound N T z (2 * Fintype.card S - 1)
+structure MarkovEquilibrium.Revision.Seven.Matches (M : Model.Economy Bool Revision.Seven.Shock) : Prop
+number of parameters: 1
+fields:
+  MarkovEquilibrium.Revision.Seven.Matches.beta : M.beta = 9 / 10
+  MarkovEquilibrium.Revision.Seven.Matches.gamma : M.gamma = fun x => 3
+  MarkovEquilibrium.Revision.Seven.Matches.taste : M.taste = fun i s =>
+      if i = true then Revision.Seven.κ s else Revision.Seven.κ s * Revision.Seven.u s ^ 3
+  MarkovEquilibrium.Revision.Seven.Matches.floor_eq : M.floor = fun i s => Revision.Seven.floor Revision.Seven.v₀ s i
+  MarkovEquilibrium.Revision.Seven.Matches.unit : ∀ (s : Revision.Seven.Shock), M.resources s = 1
+  MarkovEquilibrium.Revision.Seven.Matches.trans : M.transition = Revision.Seven.P
+constructor:
+  MarkovEquilibrium.Revision.Seven.Matches.mk {M : Model.Economy Bool Revision.Seven.Shock} (beta : M.beta = 9 / 10)
+    (gamma : M.gamma = fun x => 3)
+    (taste : M.taste = fun i s => if i = true then Revision.Seven.κ s else Revision.Seven.κ s * Revision.Seven.u s ^ 3)
+    (floor_eq : M.floor = fun i s => Revision.Seven.floor Revision.Seven.v₀ s i)
+    (unit : ∀ (s : Revision.Seven.Shock), M.resources s = 1) (trans : M.transition = Revision.Seven.P) :
+    Revision.Seven.Matches M
+inductive MarkovEquilibrium.Revision.Seven.Walk : Revision.Seven.Shock → Revision.Seven.Shock → ℕ → Prop
+number of parameters: 0
+constructors:
+MarkovEquilibrium.Revision.Seven.Walk.nil : ∀ (s : Revision.Seven.Shock), Revision.Seven.Walk s s 0
+MarkovEquilibrium.Revision.Seven.Walk.cons : ∀ {s t u : Revision.Seven.Shock} {n : ℕ},
+  0 < Revision.Seven.P s t → Revision.Seven.Walk t u n → Revision.Seven.Walk s u (n + 1)
+def MarkovEquilibrium.Revision.Seven.Run.Markov : (r : Revision.Seven.Run) →
+  Model.AllocationPrices Bool r.Node → Prop :=
+fun r z =>
+  PaperCE.Equilibrium r.E r.T z ∧
+    ∃ c,
+      (∀ (s : Revision.Seven.Shock × (Bool → ℝ)) (i : Bool), 0 < c s i) ∧
+        ∀ (n : CanonicalTree.History r.E Revision.Seven.Shock.a) (i : Bool),
+          c (Model.reducedState r.E r.T z n) i = z.consumption i n
+structure MarkovEquilibrium.Revision.ThreeRoots.Selection {γ ι : ℝ} (q : Revision.ThreeRoots.Setup γ ι) : Type
+number of parameters: 3
+fields:
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.y : Bool → ℝ
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.pos : ∀ (i : Bool), 0 < self.y i
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.diff : self.y false < self.y true
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.sl : ∀ (i : Bool), Revision.ThreeRoots.ψ γ (self.y i) < q.D
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.root : ∀ (i : Bool),
+      Revision.ThreeRoots.residual γ q.d q.t q.K (self.y i) = 0
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.simple : ∀ (i : Bool),
+      Revision.ThreeRoots.first γ q.d q.t q.K (self.y i) ≠ 0
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.chosen : ∀ {i : Bool} {x w A C : ℝ},
+      Revision.ThreeRoots.Reduced q i x w A C →
+        w = self.y i ∧ A = 1 ∧ C = 1 ∧ (i = true → q.S₁ < q.wc x w C) ∧ (i = false → q.S₂ < q.wa x w C)
+constructor:
+  MarkovEquilibrium.Revision.ThreeRoots.Selection.mk {γ ι : ℝ} {q : Revision.ThreeRoots.Setup γ ι} (y : Bool → ℝ)
+    (pos : ∀ (i : Bool), 0 < y i) (diff : y false < y true) (sl : ∀ (i : Bool), Revision.ThreeRoots.ψ γ (y i) < q.D)
+    (root : ∀ (i : Bool), Revision.ThreeRoots.residual γ q.d q.t q.K (y i) = 0)
+    (simple : ∀ (i : Bool), Revision.ThreeRoots.first γ q.d q.t q.K (y i) ≠ 0)
+    (chosen :
+      ∀ {i : Bool} {x w A C : ℝ},
+        Revision.ThreeRoots.Reduced q i x w A C →
+          w = y i ∧ A = 1 ∧ C = 1 ∧ (i = true → q.S₁ < q.wc x w C) ∧ (i = false → q.S₂ < q.wa x w C)) :
+    Revision.ThreeRoots.Selection q
+def MarkovEquilibrium.Revision.Branches.ConditionN : [P : Revision.Branches.Data] → Prop :=
+fun [Revision.Branches.Data] =>
+  ∃ w c ν,
+    (∀ (i : Bool), Branch.BranchCondition (Revision.Branches.base i) (w i) (c i) (ν i)) ∧ ∃ h, c true h 1 ≠ c false h 1
+def MarkovEquilibrium.Revision.Branches.Counterexample.{u_1} : {K : Type u_1} →
+  [inst : Fintype K] → (N : Model.Economy K Branch.Shock) → Model.EventTree N Branch.Node → ℝ → Prop :=
+fun {K} [Fintype K] N U κ =>
+  (∃! z, PaperCE.Equilibrium N U z ∧ z.price U.root = κ) ∧
+    (∀ (z : Model.AllocationPrices K Branch.Node),
+        PaperCE.Equilibrium N U z →
+          ¬∃ c, ∀ (n : Branch.Node) (h : K), c (Model.reducedState N U z n) h = z.consumption h n) ∧
+      ∀ (z : Model.AllocationPrices K Branch.Node),
+        PaperCE.Equilibrium N U z →
+          (∀ (i : Bool) (h : K), 0 < Model.infiniteWealth N U h z.price (z.consumption h) (Branch.path i 0)) ∧
+            ∃ h, z.consumption h (Branch.path true 1) ≠ z.consumption h (Branch.path false 1)
+structure MarkovEquilibrium.Revision.Stable.Near.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H] [Fintype S]
+  (M N : Model.Economy H S) (ε : ℝ) : Prop
+number of parameters: 7
+fields:
+  MarkovEquilibrium.Revision.Stable.Near.floor : ∀ (i : H) (t : S), |N.floor i t - M.floor i t| < ε
+  MarkovEquilibrium.Revision.Stable.Near.pledge : ∀ (i : H) (t : S), |N.pledgeable i t - M.pledgeable i t| < ε
+  MarkovEquilibrium.Revision.Stable.Near.taste : ∀ (i : H) (t : S), |N.taste i t - M.taste i t| < ε
+  MarkovEquilibrium.Revision.Stable.Near.β : |N.beta - M.beta| < ε
+  MarkovEquilibrium.Revision.Stable.Near.γ : ∀ (i : H), |N.gamma i - M.gamma i| < ε
+  MarkovEquilibrium.Revision.Stable.Near.prob : ∀ (t u : S), |N.transition t u - M.transition t u| < ε
+constructor:
+  MarkovEquilibrium.Revision.Stable.Near.mk.{u_1, u_2} {H : Type u_1} {S : Type u_2} [Fintype H] [Fintype S]
+    {M N : Model.Economy H S} {ε : ℝ} (floor : ∀ (i : H) (t : S), |N.floor i t - M.floor i t| < ε)
+    (pledge : ∀ (i : H) (t : S), |N.pledgeable i t - M.pledgeable i t| < ε)
+    (taste : ∀ (i : H) (t : S), |N.taste i t - M.taste i t| < ε) (β : |N.beta - M.beta| < ε)
+    (γ : ∀ (i : H), |N.gamma i - M.gamma i| < ε) (prob : ∀ (t u : S), |N.transition t u - M.transition t u| < ε) :
+    Revision.Stable.Near M N ε
+def MarkovEquilibrium.Revision.Stable.Robust.{u_1, u_2} : {H : Type u_1} →
+  {S : Type u_2} → [inst : Fintype H] → [inst_1 : Fintype S] → Model.Economy H S → S → Prop :=
+fun {H} {S} [Fintype H] [Fintype S] M s =>
+  ∃ ε,
+    0 < ε ∧
+      (∀ (N : Model.Economy H S),
+          Revision.Stable.Near M N ε →
+            ∀ {J : Type} [inst_2 : Countable J] (U : Model.EventTree N J),
+              U.shock U.root = s →
+                ∀ (z : Model.AllocationPrices H J), PaperCE.Equilibrium N U z → ¬Revision.Stable.Markov N U z) ∧
+        ∃ N,
+          Revision.Stable.Near M N ε ∧
+            (∀ (t u : S), 0 < N.transition t u) ∧
+              N.floor = M.floor ∧ N.pledgeable = M.pledgeable ∧ N.taste = M.taste ∧ N.beta = M.beta ∧ N.gamma = M.gamma
+def MarkovEquilibrium.Revision.Support.{u_1, u_2, u_3} : {H : Type u_1} →
+  {S : Type u_2} →
+    {J : Type u_3} →
+      [inst : Fintype H] →
+        [inst_1 : Fintype S] →
+          (M : Model.Economy H S) → Model.EventTree M J → Model.AllocationPrices H J → Set (H → ℝ) :=
+fun {H} {S} {J} [Fintype H] [Fintype S] M T z => Set.range (Model.nodeWeights M T z)
+def MarkovEquilibrium.Revision.SupportBound.{u_1, u_2, u_3} : {H : Type u_1} →
+  {S : Type u_2} →
+    {J : Type u_3} →
+      [inst : Fintype H] →
+        [inst_1 : Fintype S] → (M : Model.Economy H S) → Model.EventTree M J → Model.AllocationPrices H J → ℕ → Prop :=
+fun {H} {S} {J} [Fintype H] [Fintype S] M T z n => ∃ F, F.card ≤ n ∧ ∀ (j : J), Model.nodeWeights M T z j ∈ F
+def MarkovEquilibrium.Revision.TriangularMarkov.{u, u_1} : {S : Type u} →
+  {J : Type u_1} → [inst : Fintype S] → (M : Model.Economy Bool S) → Model.EventTree M J → Prop :=
+fun {S} {J} [Fintype S] M T =>
+  ∃ P,
+    (∀ (y : Statements.StateSpace Bool S), Statements.ValidObservation (P y)) ∧
+      ∃ z,
+        PaperCE.Equilibrium M T z ∧
+          Statements.Represents M T P z ∧ Revision.SupportBound M T z (Fintype.card S * (Fintype.card S + 1) / 2)
+def MarkovEquilibrium.Revision.FiniteMarkov.{u_1, u_2} : {S : Type u_1} →
+  {J : Type u_2} →
+    [inst : Fintype S] → (M : Model.Economy Bool S) → Model.EventTree M J → [inst : TopologicalSpace S] → ℕ → Prop :=
+fun {S} {J} [Fintype S] M T [TopologicalSpace S] r =>
+  ∃ P,
+    Continuous P ∧
+      (∀ (y : Statements.StateSpace Bool S), Statements.ValidObservation (P y)) ∧
+        ∃ z, PaperCE.Equilibrium M T z ∧ Statements.Represents M T P z ∧ Revision.SupportBound M T z r
+def MarkovEquilibrium.Revision.EveryFinite.{u_1, u_2} : {S : Type u_1} →
+  {J : Type u_2} →
+    [inst : Fintype S] → (M : Model.Economy Bool S) → Model.EventTree M J → [inst : TopologicalSpace S] → Prop :=
+fun {S} {J} [Fintype S] M T [TopologicalSpace S] =>
+  ∃ P,
+    Continuous P ∧
+      (∀ (x : Statements.StateSpace Bool S), Statements.ValidObservation (P x)) ∧
+        ∀ (z : Model.AllocationPrices Bool J),
+          PaperCE.Equilibrium M T z →
+            Statements.Represents M T P z ∧ Revision.SupportBound M T z (2 * Fintype.card S - 1)
+def MarkovEquilibrium.Revision.OneDirection.Consistent.{u_1, u_2} : {S : Type u_1} →
+  {J : Type u_2} →
+    [inst : Fintype S] → (M : Model.Economy Bool S) → Model.EventTree M J → Model.AllocationPrices Bool J → Prop :=
+fun {S} {J} [Fintype S] M T z =>
+  ∀ (n m : J),
+    Model.reducedState M T z n = Model.reducedState M T z m → ∀ (i : Bool), z.consumption i n = z.consumption i m
+def MarkovEquilibrium.Revision.OneDirection.Landings.{u_1, u_2} : {S : Type u_1} →
+  {J : Type u_2} →
+    [inst : Fintype S] →
+      (M : Model.Economy Bool S) → Model.EventTree M J → Model.AllocationPrices Bool J → Bool → Set (Bool → ℝ) :=
+fun {S} {J} [Fintype S] M T z i =>
+  {w | ∃ n, Model.nodeWeights M T z (T.parent n) i < Model.nodeWeights M T z n i ∧ Model.nodeWeights M T z n = w}
+def MarkovEquilibrium.Revision.Mixed.IsMarkov : (M : Model.Economy Bool Revision.Mixed.Shock) →
+  Model.EventTree M Revision.Mixed.Node → Model.AllocationPrices Bool Revision.Mixed.Node → Prop :=
+fun M U z =>
+  PaperCE.Equilibrium M U z ∧
+    ∃ c,
+      (∀ (s : Revision.Mixed.Shock × (Bool → ℝ)) (i : Bool), 0 < c s i) ∧
+        ∀ (n : Revision.Mixed.Node) (i : Bool), c (Model.reducedState M U z n) i = z.consumption i n
+def MarkovEquilibrium.Revision.Mixed.HasIntervals : Model.Economy Bool Revision.Mixed.Shock → Prop :=
+fun M =>
+  ∃ l r Z₁ Z₂,
+    (∀ (s : Revision.Mixed.Shock), l s ≤ r s) ∧
+      (∀ (s : Revision.Mixed.Shock), ∀ k ∈ Set.Icc (l s) (r s), 0 ≤ Z₁ s k ∧ 0 ≤ Z₂ s k) ∧
+        (∀ (s : Revision.Mixed.Shock),
+            ∀ k ∈ Set.Icc (l s) (r s),
+              Z₁ s k = (TwoPath.econ M).g₁ s k + M.beta * ∑ t, M.transition s t * Z₁ t (Revision.Sweep.L l r t k) ∧
+                Z₂ s k = (TwoPath.econ M).g₂ s k + M.beta * ∑ t, M.transition s t * Z₂ t (Revision.Sweep.L l r t k)) ∧
+          ∀ (s : Revision.Mixed.Shock) (k : ℝ),
+            (k < Revision.Sweep.L l r s k → Z₁ s (Revision.Sweep.L l r s k) = 0) ∧
+              (Revision.Sweep.L l r s k < k → Z₂ s (Revision.Sweep.L l r s k) = 0)
+structure MarkovEquilibrium.Revision.Rich.Data.{u_1} {H : Type u_1} [Fintype H] (M : Model.Economy H H) : Type
+number of parameters: 3
+fields:
+  MarkovEquilibrium.Revision.Rich.Data.low : ℝ
+  MarkovEquilibrium.Revision.Rich.Data.high : ℝ
+  MarkovEquilibrium.Revision.Rich.Data.p : ℝ
+  MarkovEquilibrium.Revision.Rich.Data.ω : ℝ
+  MarkovEquilibrium.Revision.Rich.Data.gap : self.low < self.high
+  MarkovEquilibrium.Revision.Rich.Data.p_pos : 0 < self.p
+  MarkovEquilibrium.Revision.Rich.Data.scarcity : self.ω < ↑(Fintype.card H) * self.high
+  MarkovEquilibrium.Revision.Rich.Data.resource : ∀ (s : H), M.resources s = self.ω
+  MarkovEquilibrium.Revision.Rich.Data.floors : ∀ (i s : H),
+      M.floor i s = self.low + if i = s then self.high - self.low else 0
+  MarkovEquilibrium.Revision.Rich.Data.change : ∀ (s t : H), s ≠ t → M.transition s t = self.p
+  MarkovEquilibrium.Revision.Rich.Data.tastes : ∀ (i s t : H), M.taste i s = M.taste i t
+constructor:
+  MarkovEquilibrium.Revision.Rich.Data.mk.{u_1} {H : Type u_1} [Fintype H] {M : Model.Economy H H} (low high p ω : ℝ)
+    (gap : low < high) (p_pos : 0 < p) (scarcity : ω < ↑(Fintype.card H) * high)
+    (resource : ∀ (s : H), M.resources s = ω)
+    (floors : ∀ (i s : H), M.floor i s = low + if i = s then high - low else 0)
+    (change : ∀ (s t : H), s ≠ t → M.transition s t = p) (tastes : ∀ (i s t : H), M.taste i s = M.taste i t) :
+    Revision.Rich.Data M
+def MarkovEquilibrium.Revision.Rich.Data.threshold.{u_1} : {H : Type u_1} →
+  [inst : Fintype H] → {M : Model.Economy H H} → Revision.Rich.Data M → ℝ :=
+fun {H} [Fintype H] {M} D => D.q / (D.q + ↑(Fintype.card H) * D.p * D.d)
+structure MarkovEquilibrium.Revision.Central.Problem.{u_2} (S : Type u_2) [Fintype S] : Type u_2
+number of parameters: 2
+fields:
+  MarkovEquilibrium.Revision.Central.Problem.q : Revision.Sweep.Kernel S
+  MarkovEquilibrium.Revision.Central.Problem.v : S → ℝ → ℝ
+  MarkovEquilibrium.Revision.Central.Problem.w : S → ℝ → ℝ
+  MarkovEquilibrium.Revision.Central.Problem.good : ∀ (s : S), Revision.Central.Good (self.v s) (self.w s)
+constructor:
+  MarkovEquilibrium.Revision.Central.Problem.mk.{u_2} {S : Type u_2} [Fintype S] (q : Revision.Sweep.Kernel S)
+    (v w : S → ℝ → ℝ) (good : ∀ (s : S), Revision.Central.Good (v s) (w s)) : Revision.Central.Problem S
+structure MarkovEquilibrium.Revision.Central.Good (v w : ℝ → ℝ) : Prop
+number of parameters: 2
+fields:
+  MarkovEquilibrium.Revision.Central.Good.cv : Continuous v
+  MarkovEquilibrium.Revision.Central.Good.cw : Continuous w
+  MarkovEquilibrium.Revision.Central.Good.bv : ∃ B, ∀ (k : ℝ), v k ≤ B
+  MarkovEquilibrium.Revision.Central.Good.bw : ∃ B, ∀ (k : ℝ), w k ≤ B
+  MarkovEquilibrium.Revision.Central.Good.lv : ∀ (M : ℝ), ∃ k, v k < M
+  MarkovEquilibrium.Revision.Central.Good.lw : ∀ (M : ℝ), ∃ k, w k < M
+  MarkovEquilibrium.Revision.Central.Good.mv : ∀ (x y : ℝ), x < y → v y ≤ 0 → v x < v y
+  MarkovEquilibrium.Revision.Central.Good.mw : ∀ (x y : ℝ), x < y → w x ≤ 0 → w y < w x
+  MarkovEquilibrium.Revision.Central.Good.pos : ∀ (k : ℝ), 0 < Revision.Central.J v w k
+  MarkovEquilibrium.Revision.Central.Good.down : StrictAnti (Revision.Central.J v w)
+  MarkovEquilibrium.Revision.Central.Good.up : StrictMono (Revision.Central.H v w)
+constructor:
+  MarkovEquilibrium.Revision.Central.Good.mk {v w : ℝ → ℝ} (cv : Continuous v) (cw : Continuous w)
+    (bv : ∃ B, ∀ (k : ℝ), v k ≤ B) (bw : ∃ B, ∀ (k : ℝ), w k ≤ B) (lv : ∀ (M : ℝ), ∃ k, v k < M)
+    (lw : ∀ (M : ℝ), ∃ k, w k < M) (mv : ∀ (x y : ℝ), x < y → v y ≤ 0 → v x < v y)
+    (mw : ∀ (x y : ℝ), x < y → w x ≤ 0 → w y < w x) (pos : ∀ (k : ℝ), 0 < Revision.Central.J v w k)
+    (down : StrictAnti (Revision.Central.J v w)) (up : StrictMono (Revision.Central.H v w)) : Revision.Central.Good v w
+structure MarkovEquilibrium.Revision.Central.Valid.{u_1} {S : Type u_1} [Fintype S] (p : Revision.Central.Problem S)
+  (D : Set ℝ) (r : Revision.Central.Rule S) : Prop
+number of parameters: 5
+fields:
+  MarkovEquilibrium.Revision.Central.Valid.maps : ∀ (i : S), Set.MapsTo (r.L i) D D
+  MarkovEquilibrium.Revision.Central.Valid.mono : ∀ (i : S), MonotoneOn (r.L i) D
+  MarkovEquilibrium.Revision.Central.Valid.reach : ∃ F, ∀ (i : S), ∀ k ∈ D, r.L i k = k ∨ r.L i k ∈ F
+  MarkovEquilibrium.Revision.Central.Valid.x : ∀ (i : S), ∀ k ∈ D, 0 ≤ r.X i k
+  MarkovEquilibrium.Revision.Central.Valid.y : ∀ (i : S), ∀ k ∈ D, 0 ≤ r.Y i k
+  MarkovEquilibrium.Revision.Central.Valid.rise : ∀ (i : S), ∀ k ∈ D, k < r.L i k → r.X i k = 0
+  MarkovEquilibrium.Revision.Central.Valid.fall : ∀ (i : S), ∀ k ∈ D, r.L i k < k → r.Y i k = 0
+  MarkovEquilibrium.Revision.Central.Valid.recX : ∀ (i : S),
+      ∀ k ∈ D, r.X i k = p.v i (r.L i k) + p.q.Q i fun j => r.X j (r.L i k)
+  MarkovEquilibrium.Revision.Central.Valid.recY : ∀ (i : S),
+      ∀ k ∈ D, r.Y i k = p.w i (r.L i k) + p.q.Q i fun j => r.Y j (r.L i k)
+  MarkovEquilibrium.Revision.Central.Valid.idem : ∀ (i : S), ∀ k ∈ D, r.L i (r.L i k) = r.L i k
+constructor:
+  MarkovEquilibrium.Revision.Central.Valid.mk.{u_1} {S : Type u_1} [Fintype S] {p : Revision.Central.Problem S}
+    {D : Set ℝ} {r : Revision.Central.Rule S} (maps : ∀ (i : S), Set.MapsTo (r.L i) D D)
+    (mono : ∀ (i : S), MonotoneOn (r.L i) D) (reach : ∃ F, ∀ (i : S), ∀ k ∈ D, r.L i k = k ∨ r.L i k ∈ F)
+    (x : ∀ (i : S), ∀ k ∈ D, 0 ≤ r.X i k) (y : ∀ (i : S), ∀ k ∈ D, 0 ≤ r.Y i k)
+    (rise : ∀ (i : S), ∀ k ∈ D, k < r.L i k → r.X i k = 0) (fall : ∀ (i : S), ∀ k ∈ D, r.L i k < k → r.Y i k = 0)
+    (recX : ∀ (i : S), ∀ k ∈ D, r.X i k = p.v i (r.L i k) + p.q.Q i fun j => r.X j (r.L i k))
+    (recY : ∀ (i : S), ∀ k ∈ D, r.Y i k = p.w i (r.L i k) + p.q.Q i fun j => r.Y j (r.L i k))
+    (idem : ∀ (i : S), ∀ k ∈ D, r.L i (r.L i k) = r.L i k) : Revision.Central.Valid p D r
+structure MarkovEquilibrium.Revision.Central.Middle.{u_1} {S : Type u_1} [Fintype S] (p : Revision.Central.Problem S)
+  (l u : ℝ) (r : Revision.Central.Rule S) : Prop
+number of parameters: 6
+fields:
+  MarkovEquilibrium.Revision.Central.Middle.le : l ≤ u
+  MarkovEquilibrium.Revision.Central.Middle.valid : Revision.Central.Valid p (Set.Icc l u) r
+  MarkovEquilibrium.Revision.Central.Middle.left : ∃ i, r.X i l = 0
+  MarkovEquilibrium.Revision.Central.Middle.right : ∃ i, r.Y i u = 0
+  MarkovEquilibrium.Revision.Central.Middle.intervals : ∀ (i : S),
+      ∃ a b, l ≤ a ∧ a ≤ b ∧ b ≤ u ∧ ∀ k ∈ Set.Icc l u, r.L i k = TwoAcyclic.clamp a b k
+constructor:
+  MarkovEquilibrium.Revision.Central.Middle.mk.{u_1} {S : Type u_1} [Fintype S] {p : Revision.Central.Problem S}
+    {l u : ℝ} {r : Revision.Central.Rule S} (le : l ≤ u) (valid : Revision.Central.Valid p (Set.Icc l u) r)
+    (left : ∃ i, r.X i l = 0) (right : ∃ i, r.Y i u = 0)
+    (intervals : ∀ (i : S), ∃ a b, l ≤ a ∧ a ≤ b ∧ b ≤ u ∧ ∀ k ∈ Set.Icc l u, r.L i k = TwoAcyclic.clamp a b k) :
+    Revision.Central.Middle p l u r
+structure MarkovEquilibrium.Revision.Jump.Ready.{u_1} {S : Type u_1} [Fintype S] (L : S → ℝ → ℝ) : Prop
+number of parameters: 3
+fields:
+  MarkovEquilibrium.Revision.Jump.Ready.geo : Revision.Jump.Geometry L
+  MarkovEquilibrium.Revision.Jump.Ready.count : ∀ (s : S) (x : ℝ), L s x = x → Revision.Jump.Covered L x
+constructor:
+  MarkovEquilibrium.Revision.Jump.Ready.mk.{u_1} {S : Type u_1} [Fintype S] {L : S → ℝ → ℝ}
+    (geo : Revision.Jump.Geometry L) (count : ∀ (s : S) (x : ℝ), L s x = x → Revision.Jump.Covered L x) :
+    Revision.Jump.Ready L
+def MarkovEquilibrium.Revision.TwoDates.CE : ℝ → ℝ → ℝ → Prop :=
+fun t x y =>
+  0 < t ∧
+    Revision.TwoDates.Opt t Revision.TwoDates.R ((99 * t ^ 4 + 1) / 100) x y ∧
+      Revision.TwoDates.Opt t Revision.TwoDates.R⁻¹ ((t ^ 4 + 99) / 100) (1 - x) (1 - y)
+def MarkovEquilibrium.Revision.TwoDates.Opt : ℝ → ℝ → ℝ → ℝ → ℝ → Prop :=
+fun t r w x y =>
+  Revision.TwoDates.feasible t w x y ∧
+    ∀ (a b : ℝ), Revision.TwoDates.feasible t w a b → Revision.TwoDates.cost r x y ≤ Revision.TwoDates.cost r a b
+def MarkovEquilibrium.Revision.TwoDates.feasible : ℝ → ℝ → ℝ → ℝ → Prop :=
+fun t w x y => 0 < x ∧ 1 / 100 ≤ y ∧ t ^ 4 * x + y ≤ w
+def MarkovEquilibrium.Revision.TwoDates.cost : ℝ → ℝ → ℝ → ℝ :=
+fun r x y => r ^ 4 / x ^ 3 + 1 / y ^ 3

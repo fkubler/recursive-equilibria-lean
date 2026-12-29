@@ -1,0 +1,581 @@
+@PaperCE.equilibrium_iff : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] (M : Model.Economy H S) (T : Model.EventTree M J) {z : Model.AllocationPrices H J},
+  PaperCE.Equilibrium M T z ↔ Model.CompetitiveEquilibrium M T z
+@Restriction.ce_innerConfiguration : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H]
+  [inst_1 : Fintype S] [inst_2 : Countable J] (M : Model.Economy H S) (T : Model.EventTree M J)
+  {z : Model.AllocationPrices H J},
+  Model.CompetitiveEquilibrium M T z → Continuation.InnerConfiguration M T (Model.nodeQ M T z T.root) z
+@Paper.inner_exists : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] (M : Model.Economy H S) (T : Model.EventTree M J), MarkovPolicy.InnerExists M T
+@PaperCE.equilibrium_of_zero_net : ∀ {J : Type u_1} {H : Type u_2} {S : Type u_3} [inst : Fintype H]
+  [inst_1 : Fintype S] [inst_2 : Countable J] {M : Model.Economy H S} {U : Model.EventTree M J} {μ : H → ℝ}
+  {z : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M U μ z →
+    (∀ (h : H), ∑' (n : J), z.price n * (z.consumption h n - M.endowment h (U.shock n)) = 0) → PaperCE.Equilibrium M U z
+@FinitePrimitives.finite_demand_from_primitives : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H]
+  [inst_1 : Fintype N] (M : Model.FiniteEconomy H N),
+  (Continuous fun w => FinitePrimitives.demand (FinitePrimitives.withMu M w.1) w.2) ∧
+    ∀ (p : FinitePrimitives.PriceDomain N),
+      (∃ nu, Model.FiniteKKT M (↑p) (FinitePrimitives.demand M p) nu) ∧
+        (∀ (h : H) (n : N), 0 < FinitePrimitives.demand M p h n) ∧
+          (∀ (h : H) (c : N → ℝ), Model.IsAuxiliaryDemand M h (↑p) c ↔ c = FinitePrimitives.demand M p h) ∧
+            ∃ b, FinitePrimitives.branchDemand M (↑b) p = FinitePrimitives.demand M p
+@FinitePrimitives.finite_clearing_exists : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N), ∃ p c, Model.IsFiniteClearing M p c
+@Revision.Boundary.lemma3 : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N) (x y : FinitePrimitives.PriceDomain N) (q : ℝ),
+  0 < q →
+    (∀ (h : H), 1 - q ≤ 1 / M.gamma h) →
+      (∀ (i : N), (2 * q - 1) ^ 2 * M.resources i ≤ M.resources i - ∑ h, M.floor h i) →
+        Revision.Boundary.Energy M x y q 0
+@Revision.Boundary.lemma3_unique : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N) (q : ℝ),
+  0 < q →
+    (∀ (h : H), 1 - q ≤ 1 / M.gamma h) →
+      (∀ (i : N), (2 * q - 1) ^ 2 * M.resources i < M.resources i - ∑ h, M.floor h i) →
+        ∀ (x y : N → ℝ) (c d ν ξ : H → N → ℝ),
+          Model.FiniteKKT M x c ν →
+            Model.FiniteKKT M y d ξ →
+              (∀ (i : N), ∑ h, c h i = M.resources i) → (∀ (i : N), ∑ h, d h i = M.resources i) → x = y ∧ c = d ∧ ν = ξ
+@Revision.lemma3 : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N),
+  (∀ (i : N), Revision.δ M ^ 2 * M.resources i < M.resources i - ∑ h, M.floor h i) →
+    (∀ (x y : FinitePrimitives.PriceDomain N), Revision.Boundary.Energy M x y (Revision.power M) 0) ∧
+      ∀ (x y : N → ℝ) (c d ν ξ : H → N → ℝ),
+        Model.FiniteKKT M x c ν →
+          Model.FiniteKKT M y d ξ →
+            (∀ (i : N), ∑ h, c h i = M.resources i) → (∀ (i : N), ∑ h, d h i = M.resources i) → x = y ∧ c = d ∧ ν = ξ
+@FinitePrimitives.lemma4_prices : ∀ {N : Type u_1} {H : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N),
+  (∀ (p : N → ℝ) (c : H → N → ℝ),
+      Model.IsFiniteClearing M p c →
+        FinitePrimitives.SingleFormula M (Real.log ∘ p) ∧
+          FinitePrimitives.jacDet (FinitePrimitives.logResidual M) (Real.log ∘ p) ≠ 0) →
+    ∃ s,
+      (∀ (p : N → ℝ), p ∈ s ↔ ∃ c, Model.IsFiniteClearing M p c) ∧
+        (∑ p ∈ s, if 0 < FinitePrimitives.jacDet (FinitePrimitives.logResidual M) (Real.log ∘ p) then 1 else -1) = 1
+@FinitePrimitives.lemma4_unique_price : ∀ {N : Type u_1} {H : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N) (p : N → ℝ) (c : H → N → ℝ),
+  Model.IsFiniteClearing M p c →
+    (∀ (q : N → ℝ) (d : H → N → ℝ), Model.IsFiniteClearing M q d → q = p) →
+      FinitePrimitives.SingleFormula M (Real.log ∘ p) →
+        FinitePrimitives.jacDet (FinitePrimitives.logResidual M) (Real.log ∘ p) ≠ 0 →
+          0 < FinitePrimitives.jacDet (FinitePrimitives.logResidual M) (Real.log ∘ p)
+@FinitePrimitives.finite_degree_one : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N), Degree.degree (FinitePrimitives.logResidual M) = 1
+@Revision.Boundary.lemma5 : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N) (x y : FinitePrimitives.PriceDomain N) (q K : ℝ),
+  1 / 2 < q →
+    (∀ (h : H), 1 - q ≤ 1 / M.gamma h) →
+      (∀ (i : N), (2 * q - 1) ^ 2 * M.resources i ≤ M.resources i - ∑ h, M.floor h i) →
+        0 ≤ K →
+          (∀ t ∈ Set.Icc 0 1,
+              ∀ (h : H) (i : N), FinitePrimitives.demand M (Revision.Boundary.path x y q t) h i ≤ K * M.floor h i) →
+            0 < Revision.Boundary.gain q K ∧ Revision.Boundary.Energy M x y q (Revision.Boundary.gain q K)
+@Revision.lemma5 : ∀ {H : Type u_1} {N : Type u_2} [inst : Fintype H] [inst_1 : Fintype N]
+  (M : Model.FiniteEconomy H N),
+  0 < Revision.δ M →
+    (∀ (i : N), Revision.δ M ^ 2 * M.resources i ≤ M.resources i - ∑ h, M.floor h i) →
+      ∀ (x y : FinitePrimitives.PriceDomain N) (K : ℝ),
+        1 ≤ K →
+          (∀ t ∈ Set.Icc 0 1,
+              ∀ (h : H) (i : N),
+                FinitePrimitives.demand M (Revision.Boundary.path x y (Revision.power M) t) h i ≤ K * M.floor h i) →
+            0 < Revision.Boundary.gain (Revision.power M) K ∧
+              Revision.Boundary.Energy M x y (Revision.power M) (Revision.Boundary.gain (Revision.power M) K)
+@Paper.theorem1a : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] (M : Model.Economy H S) (T : Model.EventTree M J), ∃ z, PaperCE.Equilibrium M T z
+@Paper.theorem1b : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] (M : Model.Economy H S) (T : Model.EventTree M J) {z : Model.AllocationPrices H J},
+  PaperCE.Equilibrium M T z → Summable fun n => z.price n * M.resources (T.shock n)
+@Revision.Boundary.inner_unique : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ : H → ℝ}
+  {z w : Model.AllocationPrices H J} [inst_3 : Nonempty H],
+  Revision.Boundary.Condition10 M →
+    Continuation.InnerConfiguration M T μ z → Continuation.InnerConfiguration M T μ w → z = w
+@Revision.Boundary.theorem1c_uniform : ∀ {H : Type u_1} {S : Type u_2} [inst : Fintype H] [inst_1 : Fintype S]
+  (M : Model.Economy H S) [inst_2 : Nonempty H] [inst_3 : TopologicalSpace S] [inst_4 : DiscreteTopology S],
+  Revision.Boundary.Condition10 M →
+    ∃ P,
+      Continuous P ∧
+        (∀ (x : Statements.StateSpace H S), Statements.ValidObservation (P x)) ∧
+          ∀ (N : Model.Economy H S),
+            Paper.SameAggregate M N →
+              ∀ {K : Type u_3} [inst_5 : Countable K] (T : Model.EventTree N K) (z : Model.AllocationPrices H K),
+                PaperCE.Equilibrium N T z → Statements.Represents N T P z
+@Revision.Impatient.theorem1d : ∀ {H : Type u_1} {S : Type u_2} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] [inst_4 : Nonempty H] (M : Model.Economy H S),
+  ∃ t,
+    0 < t ∧
+      ∀ (N : Model.Economy H S), Revision.Impatient.SameStatic M N → N.beta ≤ t → Revision.Impatient.UniformPolicy N
+@TwoPath.theorem2_uniform : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] [inst_4 : Nonempty S],
+  TwoPath.Test M →
+    ∃ P,
+      Continuous P ∧
+        (∀ (y : Statements.StateSpace Bool S), Statements.ValidObservation (P y)) ∧
+          ∀ (N : Model.Economy Bool S),
+            TwoPath.econ N = TwoPath.econ M →
+              ∀ (U : Model.EventTree N J), ∃ z, PaperCE.Equilibrium N U z ∧ Statements.Represents N U P z
+@TwoPath.corollary1_i : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  1 ≤ 1 / M.gamma false + 1 / M.gamma true → TwoPath.MarkovExists M T
+@TwoPath.corollary1_ii : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  (∀ (s t : S), (TwoPath.econ M).τ s = (TwoPath.econ M).τ t) → TwoPath.MarkovExists M T
+@TwoPath.corollary1_iii : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  M.gamma false = M.gamma true →
+    2 < M.gamma false →
+      (∀ (s t : S),
+          M.taste true s / M.taste false s / (M.taste true t / M.taste false t) ≤
+            (M.gamma false / (M.gamma false - 2)) ^ (2 * M.gamma false)) →
+        TwoPath.MarkovExists M T
+@TwoPath.corollary1_iv : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  1 / M.gamma false + 1 / M.gamma true < 1 →
+    (∀ (s t : S),
+        (TwoPath.econ M).τ s / (TwoPath.econ M).τ t ≤ TwoCriterion.threshold (1 / M.gamma false) (1 / M.gamma true)) →
+      TwoPath.MarkovExists M T
+@TwoPath.test_iff_spread : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S),
+  1 / M.gamma false + 1 / M.gamma true < 1 →
+    (TwoPath.Test M ↔
+      ∀ (s t : S),
+        (TwoPath.econ M).τ s / (TwoPath.econ M).τ t ≤ TwoCriterion.threshold (1 / M.gamma false) (1 / M.gamma true))
+@TwoPath.test_iff_common : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S),
+  M.gamma false = M.gamma true →
+    2 < M.gamma false →
+      (TwoPath.Test M ↔
+        ∀ (s t : S),
+          M.taste true s / M.taste false s / (M.taste true t / M.taste false t) ≤
+            (M.gamma false / (M.gamma false - 2)) ^ (2 * M.gamma false))
+@TwoPath.common_constant : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  M.gamma false = M.gamma true → (∀ (h : Bool) (s : S), M.taste h s = 1) → TwoPath.MarkovExists M T
+@TwoPath.floor_dependent : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S]
+  {l u M₁ M₂ : ℝ},
+  l < u →
+    0 ≤ M₁ ∧ 0 ≤ M₂ →
+      (∀ (s : S) (k : ℝ), (TwoPath.econ M).g₁ s k ≤ (1 - M.beta) * M₁ ∧ (TwoPath.econ M).g₂ s k ≤ (1 - M.beta) * M₂) →
+        (∀ (s : S), (TwoPath.econ M).g₁ s l + M.beta * M₁ < 0) →
+          (∀ (s : S), (TwoPath.econ M).g₂ s u + M.beta * M₂ < 0) →
+            ∀ {η : ℝ → ℝ},
+              ContinuousOn η (Set.Icc l u) →
+                (∀ k ∈ Set.Icc l u, η k ∈ Set.Icc 0 1) →
+                  (TwoPath.econ M).FloorSigns (Set.Icc l u) η → TwoPath.MarkovExists M T
+@TwoPath.robustness : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] {X : Type u_3} [inst_1 : TopologicalSpace X]
+  (D : X → Model.Economy Bool S) [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] [inst_4 : Countable J],
+  TwoPath.ContinuousData D →
+    ∀ (x₀ : X),
+      (∀ (s t : S), (TwoPath.econ (D x₀)).τ s = (TwoPath.econ (D x₀)).τ t) →
+        ∃ U, IsOpen U ∧ x₀ ∈ U ∧ ∀ x ∈ U, ∀ (T : Model.EventTree (D x) J), TwoPath.MarkovExists (D x) T
+@Revision.Floor.test_iff_extrema : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S) [inst_1 : Nonempty S],
+  TwoPath.Test M ↔
+    ∀ (k : ℝ),
+      max 0 (Finset.univ.sup' ⋯ fun s => (1 - 1 / M.gamma false) * (TwoPath.econ M).χ s k) ≤
+        min 1 (Finset.univ.inf' ⋯ fun t => 1 / M.gamma true + (1 - 1 / M.gamma true) * (TwoPath.econ M).χ t k)
+@Revision.Floor.example_two_four : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S),
+  M.gamma false = 2 →
+    M.gamma true = 4 →
+      (∀ (s t : S), M.taste true s / M.taste false s = M.taste true t / M.taste false t) →
+        (∀ (s t : S), M.resources s / M.resources t ≤ 128 / 3) → TwoPath.Test M
+@Revision.Floor.uniform : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S) [inst_1 : Nonempty S]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S], Revision.Floor.Criterion M → Revision.Floor.Uniform M
+@Revision.Floor.theorem2 : ∀ {S : Type u_1} [inst : Fintype S] (M : Model.Economy Bool S) [inst_1 : Nonempty S]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S], TwoPath.Test M → Revision.Floor.Uniform M
+@Revision.Floor.nearby : ∀ {X : Type u_1} {S : Type u_2} [inst : TopologicalSpace X] [inst_1 : Fintype S]
+  [inst_2 : Nonempty S] [inst_3 : TopologicalSpace S] [inst_4 : DiscreteTopology S] {D : X → Model.Economy Bool S},
+  TwoPath.ContinuousData D →
+    (Continuous fun x => (D x).beta) →
+      ∀ (x : X), Revision.Floor.Criterion (D x) → ∃ U, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, Revision.Floor.Uniform (D y)
+@Revision.Floor.near_constant : ∀ {X : Type u_1} {S : Type u_2} [inst : TopologicalSpace X] [inst_1 : Fintype S]
+  [inst_2 : Nonempty S] [inst_3 : TopologicalSpace S] [inst_4 : DiscreteTopology S] {D : X → Model.Economy Bool S},
+  TwoPath.ContinuousData D →
+    ∀ (x : X),
+      (∀ (s t : S), (TwoPath.econ (D x)).τ s = (TwoPath.econ (D x)).τ t) →
+        ∃ U, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, Revision.Floor.Uniform (D y)
+Revision.Floor.strict_relaxation : ∃ x,
+  729 < x ∧
+    ¬TwoPath.Test (Revision.Floor.family x) ∧
+      Revision.Floor.Criterion (Revision.Floor.family x) ∧ Revision.Floor.Uniform (Revision.Floor.family x)
+Revision.Seven.theorem3 : Fintype.card Revision.Seven.Shock = 7 ∧
+  Revision.Seven.Matches Revision.Seven.base.E ∧
+    (∀ (s t : Revision.Seven.Shock) (n : ℕ), 6 ≤ n → Revision.Seven.Walk s t n) ∧
+      (∀ {J : Type} [inst : Countable J] {M : Model.Economy Bool Revision.Seven.Shock},
+          Revision.Seven.Matches M →
+            ∀ (T : Model.EventTree M J) (z : Model.AllocationPrices Bool J),
+              PaperCE.Equilibrium M T z → ¬Revision.OneDirection.Consistent M T z) ∧
+        (PaperCE.Equilibrium Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan ∧
+            (Revision.Support Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan).Finite ∧
+              (Revision.Support Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan).ncard = 6 ∧
+                ¬Revision.Seven.base.Markov Revision.Seven.base.plan) ∧
+          ∃ ε,
+            0 < ε ∧
+              ∀ (v : ℝ),
+                v ≠ Revision.Seven.v₀ →
+                  |v - Revision.Seven.v₀| < ε →
+                    ∃ r, r.v = v ∧ r.Markov r.plan ∧ (Revision.Support r.E r.T r.plan).Finite
+@Revision.Seven.theorem3a : ∀ {J : Type u_1} [inst : Countable J] {M : Model.Economy Bool Revision.Seven.Shock},
+  Revision.Seven.Matches M →
+    ∀ (T : Model.EventTree M J) (z : Model.AllocationPrices Bool J),
+      PaperCE.Equilibrium M T z → ¬Revision.OneDirection.Consistent M T z
+Revision.Seven.theorem3b : PaperCE.Equilibrium Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan ∧
+  (Revision.Support Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan).Finite ∧
+    (Revision.Support Revision.Seven.base.E Revision.Seven.base.T Revision.Seven.base.plan).ncard = 6 ∧
+      ¬Revision.Seven.base.Markov Revision.Seven.base.plan
+Revision.Seven.theorem3c : ∃ ε,
+  0 < ε ∧
+    ∀ (v : ℝ),
+      v ≠ Revision.Seven.v₀ →
+        |v - Revision.Seven.v₀| < ε → ∃ r, r.v = v ∧ r.Markov r.plan ∧ (Revision.Support r.E r.T r.plan).Finite
+@Revision.Seven.no_policy : ∀ {J : Type u_1} [inst : Countable J] {M : Model.Economy Bool Revision.Seven.Shock},
+  Revision.Seven.Matches M →
+    ∀ (T : Model.EventTree M J) (z : Model.AllocationPrices Bool J),
+      PaperCE.Equilibrium M T z → ¬∃ C, ∀ (n : J) (i : Bool), C (Model.reducedState M T z n) i = z.consumption i n
+Revision.Seven.perturbation : ∃ ε,
+  0 < ε ∧
+    ∀ (v : ℝ),
+      v ≠ Revision.Seven.v₀ →
+        |v - Revision.Seven.v₀| < ε →
+          ∃ r,
+            r.E.floor false Revision.Seven.Shock.b = v ∧
+              (∀ (h : Bool) (s : Revision.Seven.Shock),
+                  (h, s) ≠ (false, Revision.Seven.Shock.b) → r.E.floor h s = Revision.Seven.base.E.floor h s) ∧
+                r.E.taste = Revision.Seven.base.E.taste ∧
+                  r.E.beta = Revision.Seven.base.E.beta ∧
+                    r.E.gamma = Revision.Seven.base.E.gamma ∧
+                      r.E.transition = Revision.Seven.base.E.transition ∧
+                        (∀ (s : Revision.Seven.Shock), r.E.resources s = 1) ∧
+                          (∀ (s : Revision.Seven.Shock), r.E.pledgeable false s = 0) ∧
+                            r.T.shock r.T.root = Revision.Seven.base.T.shock Revision.Seven.base.T.root ∧
+                              r.Markov r.plan ∧ (Revision.Support r.E r.T r.plan).Finite
+@StationaryTail.lemma5 : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ : H → ℝ} {z : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M T μ z →
+    ∀ (v : ℕ → J),
+      M.transition (T.shock (v 0)) (T.shock (v 0)) = 1 →
+        (∀ (k : ℕ), v (k + 1) ∈ T.children (v k)) →
+          ∀ (k : ℕ),
+            T.shock (v k) = T.shock (v 0) ∧
+              z.price (v k) = M.beta ^ k * z.price (v 0) ∧
+                (∀ (h : H), z.consumption h (v k) = z.consumption h (v 0)) ∧
+                  Model.nodeQ M T z (v k) = Model.nodeQ M T z (v 0)
+@Revision.lemma6 : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {z : Model.AllocationPrices H J},
+  (PaperCE.Equilibrium M T z ∨ ∃ μ, Continuation.InnerConfiguration M T μ z) →
+    ∀ (v : ℕ → J),
+      M.transition (T.shock (v 0)) (T.shock (v 0)) = 1 →
+        (∀ (k : ℕ), v (k + 1) ∈ T.children (v k)) →
+          ∀ (k : ℕ),
+            T.shock (v k) = T.shock (v 0) ∧
+              z.price (v k) = M.beta ^ k * z.price (v 0) ∧
+                (∀ (h : H), z.consumption h (v k) = z.consumption h (v 0)) ∧
+                  Model.nodeQ M T z (v k) = Model.nodeQ M T z (v 0)
+@Lumping.Layout.corollary2 : {H : Type u_1} →
+  {S : Type u_2} →
+    {J : Type u_3} →
+      {N : Type u_4} →
+        [inst : Fintype H] →
+          [inst_1 : Fintype S] →
+            [inst_2 : Fintype N] →
+              [inst_3 : Countable J] →
+                {M : Model.Economy H S} →
+                  {T : Model.EventTree M J} →
+                    (L : Lumping.Layout T N) →
+                      [inst_4 : Nonempty H] →
+                        (μ : H → ℝ) →
+                          (hμ : ∀ (h : H), 0 < μ h) →
+                            { z // Continuation.InnerConfiguration M T μ z } ≃
+                              { b // Model.IsFiniteClearing (L.market μ hμ) b.price b.consumption }
+@Revision.Branches.lemma7 : ∀ [P : Revision.Branches.Data] {r : Revision.Branches.Root} {z : Branch.Stream},
+  PaperCE.Equilibrium (Revision.Branches.econ r) (Revision.Branches.events r) z →
+    (∀ (h : Branch.I) (i : Bool),
+        Model.infiniteWealth (Revision.Branches.econ r) (Revision.Branches.events r) h z.price (z.consumption h)
+            (Branch.path i 0) ≤
+          Revision.Branches.initial r z h * Revision.Branches.Γ i h) ∧
+      ∀ (h : Branch.I),
+        |z.consumption h Branch.origin - (Revision.Branches.econ r).endowment h 0| ≤
+          2 / (3 * r.κ) * Revision.Branches.maxAt (Branch.rootC z)
+@Revision.Branches.lemma8 : ∀ [P : Revision.Branches.Data] {r : Revision.Branches.Root} {z : Branch.Stream},
+  PaperCE.Equilibrium (Revision.Branches.econ r) (Revision.Branches.events r) z →
+    (∀ (i : Bool), Revision.Branches.Clears i (Revision.Branches.initial r z) (Branch.readBranch z i)) ∧
+      ∀ (b : Bool → Branch.BranchResult),
+        (∀ (i : Bool) (c : Branch.BranchResult),
+            Revision.Branches.Clears i (Revision.Branches.initial r z) c ↔ c = b i) →
+          (∀ (i : Bool) (h : Branch.I), 0 < Revision.Branches.W i (b i) h) →
+            (∃ h, (b true).2 h 1 ≠ (b false).2 h 1) → Revision.Branches.Collision r z
+@Revision.Branches.lemma9 : ∀ [P : Revision.Branches.Data],
+  Revision.Branches.ConditionN →
+    ∃ σ,
+      ∀ᶠ (l : Branch.Triple) in nhds 1,
+        (∀ (h : Branch.I), 0 < l h) ∧ ContDiffAt ℝ 1 σ l ∧ Revision.Branches.Selected l (σ l)
+Revision.ThreeRoots.three_roots : ∀ (γ ι : ℝ),
+  2 < γ →
+    ι < (1 - 2 / γ) ^ 2 →
+      ∃ d t K a c b,
+        0 < d ∧
+          ι < d / (1 + d) ∧
+            0 < t ∧
+              0 < K ∧
+                0 < a ∧
+                  a < c ∧
+                    c < b ∧
+                      (∀ (x : ℝ),
+                          0 < x →
+                            (t * Revision.ThreeRoots.ψ γ x < 1 ∧ Revision.ThreeRoots.F γ d t x = K ↔
+                              x = a ∨ x = c ∨ x = b)) ∧
+                        ∀ (x : ℝ),
+                          0 < x → Revision.ThreeRoots.residual γ d t K x = 0 → Revision.ThreeRoots.first γ d t K x ≠ 0
+@Revision.ThreeRoots.exists_selection : ∀ {γ ι : ℝ},
+  2 < γ → 0 ≤ ι → ι < (1 - 2 / γ) ^ 2 → ∃ q, Nonempty (Revision.ThreeRoots.Selection q)
+@Revision.Branches.theorem4_conditional : ∀ [P : Revision.Branches.Data],
+  Revision.Branches.ConditionN →
+    ∀ (n : ℕ),
+      3 ≤ n →
+        ∀ {ι : ℝ},
+          0 ≤ ι →
+            ι < (1 - 2 / Revision.Branches.Data.γ) ^ 2 →
+              (∀ (i : Bool) (t : Branch.I), ι < Revision.Branches.d i t / Revision.Branches.supply i t) →
+                ∃ N U κ,
+                  0 < κ ∧
+                    (∀ (j : Fin n), N.gamma j = Revision.Branches.Data.γ) ∧
+                      (∀ (s : Branch.Shock), ι < N.slack s / N.resources s) ∧
+                        Revision.Branches.Counterexample N U κ ∧
+                          U.toRootedTree = Branch.arbo ∧
+                            U.shock = Branch.which ∧
+                              N.transition = Branch.prob ∧ Revision.Stable.Robust N (U.shock U.root)
+@Revision.ThreeRoots.Setup.condition_N : ∀ {γ ι : ℝ} (q : Revision.ThreeRoots.Setup γ ι),
+  Revision.ThreeRoots.Selection q →
+    ∀ {η : ℝ} (hη : 0 < η),
+      q.Small η → ∀ᶠ (ε : ℝ) in nhdsWithin 0 (Set.Ioi 0), ∀ (hε : 0 < ε), Revision.Branches.ConditionN
+Revision.theorem4 : ∀ (γ ι : ℝ) (n : ℕ),
+  2 < γ →
+    3 ≤ n →
+      0 ≤ ι →
+        ι < (1 - 2 / γ) ^ 2 →
+          ∃ N U κ,
+            0 < κ ∧
+              (∀ (j : Fin n), N.gamma j = γ) ∧
+                (∀ (s : Branch.Shock), ι < N.slack s / N.resources s) ∧
+                  Revision.Branches.Counterexample N U κ ∧
+                    U.toRootedTree = Branch.arbo ∧
+                      U.shock = Branch.which ∧ N.transition = Branch.prob ∧ Revision.Stable.Robust N (U.shock U.root)
+@Revision.bound_iff : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  (M : Model.Economy H S) (T : Model.EventTree M J) (z : Model.AllocationPrices H J) (n : ℕ),
+  Revision.SupportBound M T z n ↔ (Revision.Support M T z).Finite ∧ (Revision.Support M T z).ncard ≤ n
+@Revision.theorem5a : ∀ {S : Type u_1} [inst : Fintype S] {J : Type u_2} [inst_1 : Countable J]
+  (M : Model.Economy Bool S) (T : Model.EventTree M J), Fintype.card S ≤ 3 → Revision.TriangularMarkov M T
+@Revision.theorem5b : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] (M : Model.Economy Bool S)
+  (T : Model.EventTree M J) [inst_1 : Countable J] [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S],
+  TwoPath.Test M → Revision.FiniteMarkov M T (2 * Fintype.card S - 1)
+@Revision.theorem5b_floor : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] (M : Model.Economy Bool S)
+  (T : Model.EventTree M J) [inst_1 : Countable J] [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S]
+  {l u M₁ M₂ : ℝ},
+  l < u →
+    0 ≤ M₁ ∧ 0 ≤ M₂ →
+      (∀ (s : S) (k : ℝ), (TwoPath.econ M).g₁ s k ≤ (1 - M.beta) * M₁ ∧ (TwoPath.econ M).g₂ s k ≤ (1 - M.beta) * M₂) →
+        (∀ (s : S), (TwoPath.econ M).g₁ s l + M.beta * M₁ < 0) →
+          (∀ (s : S), (TwoPath.econ M).g₂ s u + M.beta * M₂ < 0) →
+            ∀ {η : ℝ → ℝ},
+              ContinuousOn η (Set.Icc l u) →
+                (∀ k ∈ Set.Icc l u, η k ∈ Set.Icc 0 1) →
+                  (TwoPath.econ M).FloorSigns (Set.Icc l u) η → Revision.FiniteMarkov M T (2 * Fintype.card S - 1)
+@Revision.theorem5b_share : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S) (T : Model.EventTree M J),
+  M.gamma false = M.gamma true →
+    2 < M.gamma false →
+      (∀ (h : Bool) (s : S), 1 / 2 - √(M.gamma false - 1) / M.gamma false < M.floor h s / M.resources s) →
+        Revision.FiniteMarkov M T (2 * Fintype.card S - 1)
+@Revision.theorem5c : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S) (T : Model.EventTree M J),
+  (∃ k, ∀ (s : S), M.floor false s ≤ (TwoPath.econ M).c₁ s k ∧ M.floor true s ≤ (TwoPath.econ M).c₂ s k) →
+    Revision.FiniteMarkov M T (Fintype.card S)
+@Revision.theorem5d : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Nonempty S] [inst_2 : Countable J]
+  [inst_3 : TopologicalSpace S] [inst_4 : DiscreteTopology S] (M : Model.Economy Bool S),
+  Revision.Patient.Communicates M.transition →
+    ∃ β₀ < 1,
+      ∀ (N : Model.Economy Bool S),
+        N.transition = M.transition →
+          (TwoPath.econ N).g₁ = (TwoPath.econ M).g₁ →
+            (TwoPath.econ N).g₂ = (TwoPath.econ M).g₂ →
+              β₀ ≤ N.beta → ∀ (T : Model.EventTree N J), Revision.FiniteMarkov N T (Fintype.card S)
+@Revision.lemma10_consistent : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S) (T : Model.EventTree M J)
+  (a b : S → ℝ),
+  (∀ (s : S), a s ≤ b s) →
+    ∀ (Z₁ Z₂ : S → ℝ → ℝ),
+      (∀ (s : S), ∀ k ∈ Set.Icc (a s) (b s), 0 ≤ Z₁ s k ∧ 0 ≤ Z₂ s k) →
+        (∀ (s : S),
+            ∀ k ∈ Set.Icc (a s) (b s),
+              Z₁ s k = (TwoPath.econ M).g₁ s k + M.beta * ∑ t, M.transition s t * Z₁ t (Revision.Sweep.L a b t k) ∧
+                Z₂ s k = (TwoPath.econ M).g₂ s k + M.beta * ∑ t, M.transition s t * Z₂ t (Revision.Sweep.L a b t k)) →
+          (∀ (s : S) (k : ℝ),
+              (k < Revision.Sweep.L a b s k → Z₁ s (Revision.Sweep.L a b s k) = 0) ∧
+                (Revision.Sweep.L a b s k < k → Z₂ s (Revision.Sweep.L a b s k) = 0)) →
+            ∃ B,
+              (∀ (s : S), (B s).a = a s ∧ (B s).b = b s) ∧
+                ∃ z,
+                  PaperCE.Equilibrium M T z ∧
+                    Statements.Represents M T (TwoPath.policy M B) z ∧
+                      Revision.SupportBound M T z (2 * Fintype.card S - 1) ∧
+                        ((∃ k, ∀ (s : S), k ∈ Set.Icc (a s) (b s)) → Revision.SupportBound M T z (Fintype.card S))
+@Revision.Sweep.Kernel.lemma11 : ∀ {S : Type u_1} [inst : Fintype S] (q : Revision.Sweep.Kernel S) (g : S → ℝ → ℝ),
+  (∀ (s : S), Continuous (g s)) →
+    ∀ {l u : ℝ},
+      l ≤ u →
+        (∀ (s : S), g s l < 0) →
+          (∃ w, (∀ (s : S), w s = g s u + q.Q s w) ∧ ∀ (s : S), 0 ≤ w s) →
+            ∃ a,
+              (∀ (s : S), a s ≤ u) ∧
+                ∃ W,
+                  (∀ (s : S), ∀ k ≤ u, 0 ≤ W s k) ∧
+                    (∀ (s : S), ∀ k ≤ a s, W s k = 0) ∧
+                      ∀ (s : S), ∀ k ≤ u, W s k = g s (max (a s) k) + q.Q s fun t => W t (max (a s) k)
+@Revision.Patient.Chain.invariant : ∀ {S : Type u_1} [inst : Fintype S] (p : Revision.Patient.Chain S),
+  (∀ (i : S), 0 < p.π i) ∧ ∑ i, p.π i = 1 ∧ ∀ (j : S), ∑ i, p.π i * p.P i j = p.π j
+@Revision.Patient.Chain.eq104 : ∀ {S : Type u_1} [inst : Fintype S] (p : Revision.Patient.Chain S)
+  (q : Revision.Sweep.Kernel S) {M δ : ℝ} {x v : S → ℝ},
+  q.P = p.P →
+    0 ≤ M →
+      (∀ (i : S), |x i| ≤ M) →
+        (∀ (i : S), v i = x i + q.Q i v) → δ ≤ p.avg x → ∀ (i : S), δ / (1 - q.β) - 2 * M * p.maxTime ≤ v i
+@Revision.Patient.Chain.quantitative : ∀ {S : Type u_1} [inst : Fintype S] (p : Revision.Patient.Chain S)
+  (d : TwoSharing.Economy S),
+  (∀ (s : S), ∑ t, d.P s t = 1) →
+    d.P = p.P →
+      ∀ {u m v M δ : ℝ},
+        u ≤ m →
+          m ≤ v →
+            0 ≤ M →
+              p.mean d.g₁ u = 0 →
+                p.mean d.g₂ v = 0 →
+                  (∀ (s : S) (k : ℝ), m ≤ k → |d.g₁ s k| ≤ M) →
+                    (∀ (s : S), ∀ k ≤ m, |d.g₂ s k| ≤ M) →
+                      (∀ k ∈ Set.Icc m v, δ ≤ p.mean d.g₁ k) →
+                        (∀ k ∈ Set.Icc u m, δ ≤ p.mean d.g₂ k) →
+                          4 * (1 - d.β) * M * p.maxTime ≤ δ → Revision.Patient.HasCommon d
+@Revision.proposition3 : ∀ {S : Type u_1} [inst : Fintype S],
+  Fintype.card S ≤ 3 →
+    ∀ (p : Revision.Central.Problem S), ∃ r, Revision.Central.Valid p Set.univ r ∧ Revision.Jump.Ready r.L
+@Revision.Central.lemma12 : ∀ {S : Type u_1} [inst : Fintype S] [inst_1 : Nonempty S],
+  Fintype.card S ≤ 3 → ∀ (p : Revision.Central.Problem S), Revision.Central.ExistsMiddle p
+@Revision.Central.lemma13 : ∀ {S : Type u_1} [inst : Fintype S] {p : Revision.Central.Problem S} {l a : ℝ}
+  {r : Revision.Central.Rule S},
+  Revision.Central.Middle p l a r →
+    Revision.Central.Smaller S →
+      ∃ R,
+        Revision.Central.Valid p (Set.Iic a) R ∧
+          ∀ (i : S) (k : ℝ), l ≤ k → R.L i k = r.L i k ∧ R.X i k = r.X i k ∧ R.Y i k = r.Y i k
+@Revision.theorem6_i : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S) (T : Model.EventTree M J),
+  Revision.Boundary.Condition10 M → Revision.EveryFinite M T
+@Revision.Hyperbolic.theorem6_ii : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S) (T : Model.EventTree M J)
+  {γ : ℝ},
+  2 < γ →
+    (∀ (h : Bool), M.gamma h = γ) →
+      (∀ (s : S), (1 - 2 / γ) * M.resources s ≤ 2 * √(M.floor true s * M.floor false s)) → Revision.EveryFinite M T
+@Revision.theorem6_iii : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  [inst_2 : TopologicalSpace S] [inst_3 : DiscreteTopology S] (M : Model.Economy Bool S),
+  ∃ t,
+    0 < t ∧
+      ∀ (N : Model.Economy Bool S),
+        Revision.Impatient.SameStatic M N → N.beta ≤ t → ∀ (T : Model.EventTree N J), Revision.EveryFinite N T
+Revision.SharpCount.theorem6_sharp : ∀ (N : ℕ),
+  0 < N →
+    ∃ M,
+      (∀ (i : Bool), M.gamma i = 1) ∧
+        (∀ (i : Bool) (s : Fin N), M.taste i s = 1) ∧
+          (∀ (s : Fin N), M.resources s = 1) ∧
+            ∀ {K : Type u_1} [inst : Countable K] (U : Model.EventTree M K),
+              (∃ w, PaperCE.Equilibrium M U w) ∧
+                ∀ (w : Model.AllocationPrices Bool K),
+                  PaperCE.Equilibrium M U w →
+                    (Revision.Support M U w).Finite ∧ (Revision.Support M U w).ncard = 2 * N - 1
+@Revision.OneDirection.proposition1_paper : ∀ {S : Type u_1} {J : Type u_2} [inst : Fintype S] [inst_1 : Countable J]
+  {M : Model.Economy Bool S} {T : Model.EventTree M J} {z : Model.AllocationPrices Bool J},
+  PaperCE.Equilibrium M T z →
+    (∃ C, ∀ (n : J) (i : Bool), C (Model.reducedState M T z n) i = z.consumption i n) →
+      (Revision.OneDirection.Landings M T z false).Finite ∨ (Revision.OneDirection.Landings M T z true).Finite →
+        (Revision.Support M T z).Finite
+Revision.Mixed.proposition2 : Fintype.card Revision.Mixed.Shock = 3 ∧
+  ∃ M U,
+    (∀ (i : Bool), M.gamma i = 3) ∧
+      (∀ (s : Revision.Mixed.Shock), M.resources s = 1) ∧
+        U.shock U.root = Revision.Mixed.Shock.a ∧
+          (∀ (s : Revision.Mixed.Shock), M.pledgeable false s = 0) ∧
+            (∃ z,
+                Revision.Mixed.IsMarkov M U z ∧ (Revision.Support M U z).Finite ∧ (Revision.Support M U z).ncard = 2) ∧
+              (∃ f,
+                  Function.Injective f ∧
+                    ∀ (t : ℝ), Revision.Mixed.IsMarkov M U (f t) ∧ (Revision.Support M U (f t)).Infinite) ∧
+                ¬Revision.Mixed.HasIntervals M
+@Revision.Rich.theorem7a : ∀ {H : Type u_1} {J : Type u_2} [inst : Fintype H] [inst_1 : Countable J]
+  {M : Model.Economy H H} {T : Model.EventTree M J} {z : Model.AllocationPrices H J} (D : Revision.Rich.Data M),
+  3 ≤ Fintype.card H →
+    (∀ (i j : H), M.gamma i = M.gamma j) →
+      (∀ (i : H), M.gamma i ≤ 1) →
+        (↑(Fintype.card H) - 1) * D.high + D.low < D.ω →
+          M.beta < D.threshold → PaperCE.Equilibrium M T z → (Revision.Support M T z).Infinite
+@Revision.Rich.Data.theorem7b : ∀ {H : Type u_1} [inst : Fintype H] {M : Model.Economy H H} (D : Revision.Rich.Data M)
+  [inst_1 : Nonempty H],
+  D.threshold ≤ M.beta →
+    ∀ (s₀ : H),
+      ∃ N,
+        Paper.SameAggregate M N ∧
+          ∀ {K : Type u_2} [inst_2 : Countable K] (T : Model.EventTree N K),
+            T.shock T.root = s₀ →
+              PaperCE.Equilibrium N T
+                { price := Model.discountProbability N T, consumption := fun x x => D.ω / ↑(Fintype.card H) }
+@Revision.Rich.Data.base_nonneg_iff : ∀ {H : Type u_1} [inst : Fintype H] {M : Model.Economy H H}
+  (D : Revision.Rich.Data M) [inst_1 : Nonempty H], 0 ≤ D.base ↔ D.threshold ≤ M.beta
+@Revision.RichOrder.price_order : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H] [inst_1 : Fintype S]
+  [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ ν : H → ℝ}
+  {a b : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M T μ a →
+    Continuation.InnerConfiguration M T ν b →
+      (∀ (h : H), M.gamma h ≤ 1) → (∀ (h : H), ν h ≤ μ h) → ∀ (n : J), a.price n ≤ b.price n
+@Revision.RichOrder.weight_order : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H]
+  [inst_1 : Fintype S] [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ ν : H → ℝ}
+  {a b : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M T μ a →
+    Continuation.InnerConfiguration M T ν b →
+      (∀ (h : H), M.gamma h ≤ 1) →
+        (∀ (h : H), ν h ≤ μ h) → ∀ (n : J) (h : H), Model.nodeQ M T b n h ≤ Model.nodeQ M T a n h
+@Revision.RichOrder.wealth_order : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H]
+  [inst_1 : Fintype S] [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ ν : H → ℝ}
+  {a b : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M T μ a →
+    Continuation.InnerConfiguration M T ν b →
+      (∀ (h : H), M.gamma h ≤ 1) →
+        (∀ (h : H), ν h ≤ μ h) →
+          ∀ (i : H), ν i = μ i → FiniteLimit.Cut.valAt M T b i T.root ≤ FiniteLimit.Cut.valAt M T a i T.root
+@Revision.RichOrder.wealth_strict : ∀ {H : Type u_1} {S : Type u_2} {J : Type u_3} [inst : Fintype H]
+  [inst_1 : Fintype S] [inst_2 : Countable J] {M : Model.Economy H S} {T : Model.EventTree M J} {μ ν : H → ℝ}
+  {a b : Model.AllocationPrices H J},
+  Continuation.InnerConfiguration M T μ a →
+    Continuation.InnerConfiguration M T ν b →
+      (∀ (h : H), M.gamma h ≤ 1) →
+        (∀ (h : H), ν h ≤ μ h) →
+          ∀ (i : H),
+            ν i = μ i →
+              ν ≠ μ →
+                Model.nodeQ M T a T.root = μ →
+                  Model.nodeQ M T b T.root = ν →
+                    FiniteLimit.Cut.valAt M T b i T.root < FiniteLimit.Cut.valAt M T a i T.root
+Revision.TwoDates.three_equilibria : ∃ a b,
+  0 < a ∧
+    a < 1 ∧
+      1 < b ∧
+        ∀ (t x y : ℝ),
+          Revision.TwoDates.CE t x y ↔ (t = a ∨ t = 1 ∨ t = b) ∧ x = Revision.TwoDates.X t ∧ y = Revision.TwoDates.Y t
+Revision.Illustration.examples : Revision.Illustration.Rounded (Revision.Illustration.run [1, 0]) 0.9867 0.9133 ∧
+  Revision.Illustration.Rounded (Revision.Illustration.run [1, 2, 0]) 0.9318 0.9682 ∧
+    Revision.Illustration.Rounded (Revision.Illustration.run [1, 2, 0, 1, 0]) 0.9821 0.9179
+Revision.Illustration.floors : ∀ (l : List Revision.Illustration.I) (h : Revision.Illustration.I),
+  0.9 ≤ Revision.Illustration.run l h ∧ Revision.Illustration.run l h ≤ 1 ∧ 0.5 < Revision.Illustration.run l h
+Revision.Illustration.positive_probability : ∀ (n : ℕ) (c : Revision.Illustration.Allocation),
+  c ∈ Revision.Illustration.support n ↔ ∃ l, l.length = n ∧ Revision.Illustration.run l = c ∧ 0 < (1 / 3) ^ l.length
+Revision.Illustration.count : ∀ (n : ℕ), (Revision.Illustration.support n).card + 1 = 2 ^ (n + 1)
+Revision.Illustration.five : (Revision.Illustration.support 5).card = 63
